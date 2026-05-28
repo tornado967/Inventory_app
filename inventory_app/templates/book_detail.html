@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Карточка книги{% endblock %}
+
+{% block content %}
+<div class="container app-container pb-5">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+        <div>
+            <a href="{{ url_for('books') }}" class="text-decoration-none small">&larr; Назад к книгам</a>
+            <div class="kicker mt-2 mb-1">Карточка книги</div>
+            <h1 class="h2 mb-1">{{ book.title }}</h1>
+            <p class="page-intro mb-0">{{ book.author or 'Автор не указан' }}</p>
+        </div>
+    </div>
+
+    <div class="summary-grid mb-4">
+        <div class="stat-card">
+            <div class="card-body">
+                <div class="stat-label">В наличии</div>
+                <div class="stat-value text-success">{{ availability.available }}</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="card-body">
+                <div class="stat-label">Выдано</div>
+                <div class="stat-value text-warning">{{ availability.rented }}</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="card-body">
+                <div class="stat-label">Утеряно</div>
+                <div class="stat-value text-secondary">{{ availability.lost }}</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="card-body">
+                <div class="stat-label">Доступность</div>
+                <div class="stat-value">{{ availability.available }} / {{ availability.total }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="surface-card card">
+        <div class="card-header py-3 px-4">
+            <div class="section-title">Физические экземпляры</div>
+            <div class="muted-note">Выдача, возврат и восстановление выполняются на уровне экземпляра, потому что у каждой физической книги своя RFID-метка.</div>
+        </div>
+        <div class="table-responsive">
+            <table class="table surface-table mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Экземпляр</th>
+                        <th>RFID</th>
+                        <th>Зона</th>
+                        <th>Статус</th>
+                        <th>Выдача</th>
+                        <th>Просрочка</th>
+                        <th class="text-end">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for copy in copies %}
+                    <tr class="{% if copy.status == 'lost' %}table-secondary{% elif is_copy_overdue(copy) %}table-danger{% endif %}">
+                        <td>#{{ copy.id }}</td>
+                        <td><span class="code-pill">{{ copy.rfid_tag or '-' }}</span></td>
+                        <td>{{ copy.storage_zone.name if copy.storage_zone else '-' }}</td>
+                        <td>
+                            {% if copy.status == 'available' %}
+                            <span class="badge text-bg-success">{{ get_copy_status_label(copy.status) }}</span>
+                            {% elif copy.status == 'rented' %}
+                            <span class="badge text-bg-warning">{{ get_copy_status_label(copy.status) }}</span>
+                            {% else %}
+                            <span class="badge text-bg-secondary">{{ get_copy_status_label(copy.status) }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if copy.status == 'rented' %}
+                            <div>{{ copy.borrower_name or '-' }}</div>
+                            <div class="muted-note">Выдано: {{ copy.rented_at.strftime('%Y-%m-%d %H:%M') if copy.rented_at else '-' }}</div>
+                            <div class="muted-note">Вернуть до: {{ copy.expected_return_at.strftime('%Y-%m-%d %H:%M') if copy.expected_return_at else '-' }}</div>
+                            {% else %}
+                            <span class="muted-note">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if is_copy_overdue(copy) %}
+                            <span class="badge text-bg-danger">Просрочено</span>
+                            {% else %}
+                            <span class="muted-note">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end" style="min-width: 240px;">
+                            {% if not current_user_can_manage_circulation() %}
+                            <span class="muted-note">Только библиотекарь или администратор</span>
+                            {% elif copy.status == 'available' %}
+                            <form method="POST" action="{{ url_for('rent_copy', copy_id=copy.id) }}" class="d-flex gap-2 justify-content-end">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="text" class="form-control form-control-sm" name="borrower_name" placeholder="Имя читателя" maxlength="120" required style="max-width: 160px;">
+                                <button class="btn btn-sm btn-primary">Выдать</button>
+                            </form>
+                            {% elif copy.status == 'rented' %}
+                            <form method="POST" action="{{ url_for('return_copy', copy_id=copy.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-success">Вернуть в фонд</button>
+                            </form>
+                            {% elif copy.status == 'lost' %}
+                            <form method="POST" action="{{ url_for('retrieve_copy', copy_id=copy.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-secondary">Вернуть найденный экземпляр</button>
+                            </form>
+                            {% else %}
+                            <span class="muted-note">Нет действия</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-secondary">К этой записи не привязаны физические экземпляры.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

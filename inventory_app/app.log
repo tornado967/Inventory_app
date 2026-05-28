@@ -1,0 +1,20 @@
+[2026-05-19 06:15:20] login_failed username=admin ip=127.0.0.1 details=Failed login for username/email: admin
+[2026-05-19 06:15:39] access_denied username=auditclerk061539 ip=127.0.0.1 details=Denied access to /admin/logs. Required roles: admin.
+[2026-05-19 07:56:42] csrf_failed username=admin ip=127.0.0.1 details=Invalid or missing CSRF token
+[2026-05-19 07:56:42] login_failed username=admin ip=127.0.0.1 details=Failed login for username/email: admin
+[2026-05-19 07:56:42] password_policy_failed username=admin ip=127.0.0.1 details=Choose a stronger password.
+[2026-05-19 07:56:42] csrf_failed username=admin ip=127.0.0.1 details=Invalid or missing CSRF token
+[2026-05-19 07:56:43] access_denied username=security_demo_075642 ip=127.0.0.1 details=Denied access to /admin. Required roles: admin.
+[2026-05-19 09:44:15] login_failed username=clerk ip=127.0.0.1 details=Failed login for username/email: clerk
+[2026-05-19 09:47:41] login_failed username=inspect ip=127.0.0.1 details=Failed login for username/email: inspect
+[2026-05-19 09:47:47] login_failed username=inspect ip=127.0.0.1 details=Failed login for username/email: inspect
+[2026-05-19 09:48:18] password_policy_failed username=inspect ip=127.0.0.1 details=Registration rejected for inspect: Choose a stronger password.
+[2026-05-19 09:49:58] login_failed username=inspector1 ip=127.0.0.1 details=Failed login for username/email: inspector1
+[2026-05-19 10:04:17] access_denied username=clerk ip=127.0.0.1 details=Denied access to /admin. Required roles: admin.
+[2026-05-27 09:48:22] login_failed username=admin ip=127.0.0.1 details=Неудачная попытка входа для имени пользователя или адреса электронной почты: admin
+[2026-05-27 09:48:40] login_failed username=admin ip=127.0.0.1 details=Неудачная попытка входа для имени пользователя или адреса электронной почты: admin
+[2026-05-27 09:48:51] login_failed username=admin ip=127.0.0.1 details=Неудачная попытка входа для имени пользователя или адреса электронной почты: admin
+[2026-05-27 09:56:21] login_failed username=admin ip=127.0.0.1 details=Неудачная попытка входа для имени пользователя или адреса электронной почты: admin
+[2026-05-28 06:09:43] login_failed username=admin ip=127.0.0.1 details=Неудачная попытка входа для имени пользователя или адреса электронной почты: admin
+[2026-05-28 08:15:40] login_failed username=clerk2 ip=127.0.0.1 details=Неудачная попытка входа для имени пользователя или адреса электронной почты: clerk2
+[2026-05-28 08:25:51] login_failed username=admin ip=127.0.0.1 details=Неудачная попытка входа для имени пользователя или адреса электронной почты: admin

@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block title %}Сканирование инвентаризации{% endblock %}
+
+{% block content %}
+<div class="container app-container pb-5">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+        <div>
+            <a href="{{ url_for('session_detail', id=session.id) }}" class="text-decoration-none small">&larr; Назад к сеансу</a>
+            <div class="kicker mt-2 mb-1">Сканирование</div>
+            <h1 class="h2 mb-1">Сканирование сеанса #{{ session.id }}</h1>
+            <p class="page-intro mb-0">{{ session.name }} - {{ get_session_scope_label(session) }} - {{ get_session_status_label(session.status) }}</p>
+            <div class="muted-note mt-2">Ответственный сотрудник: {{ get_responsible_user_label(session.responsible_user) }}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('session_detail', id=session.id) }}" class="btn btn-outline-secondary">Детали сеанса</a>
+            <a href="{{ url_for('export_session_xlsx', id=session.id) }}" class="btn btn-outline-primary">Экспорт XLSX</a>
+            {% if session.status == 'active' %}
+            <button class="btn btn-primary" id="completeSessionButton">Завершить сеанс</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="summary-grid mb-4">
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Записано</div><div class="stat-value" id="count-recorded">{{ summary.total_recorded }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Найдено</div><div class="stat-value text-success" id="count-found">{{ summary.found }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Выдано</div><div class="stat-value text-warning" id="count-rented-out">{{ summary.rented_out }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Не на месте</div><div class="stat-value" id="count-misplaced">{{ summary.misplaced }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Неизвестно</div><div class="stat-value text-secondary" id="count-unknown">{{ summary.unknown }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Ожидается в области</div><div class="stat-value">{{ summary.total_expected }}</div></div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="surface-card card h-100">
+                <div class="card-body p-4">
+                    <div class="section-title">Ручной ввод RFID</div>
+                    <div class="muted-note mb-3">Вводите по одной метке за раз. Повторные сканирования в пределах одного сеанса блокируются.</div>
+
+                    {% if session.status == 'completed' %}
+                    <div class="alert alert-secondary mb-0">Этот сеанс уже завершен, поэтому сканирование отключено.</div>
+                    {% else %}
+                    <form id="scanForm" class="mb-4">
+                        <div class="mb-3">
+                            <label for="rfidInput" class="form-label">RFID-метка</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="rfidInput" placeholder="Например: RFID-Z1-B01-C01" autocomplete="off" maxlength="100" required>
+                                <button class="btn btn-success" type="submit">Сканировать</button>
+                            </div>
+                        </div>
+                        <div class="mb-0">
+                            <label for="notesInput" class="form-label">Комментарий</label>
+                            <textarea class="form-control" id="notesInput" rows="3" maxlength="1000" placeholder="Например: Найдено на соседней полке при повторной проверке"></textarea>
+                        </div>
+                    </form>
+                    {% endif %}
+
+                    <div class="soft-panel p-3 mb-3">
+                        <div class="section-title">Быстрые тестовые RFID</div>
+                        <div class="muted-note mb-2">Используйте эти примеры для сценариев совпадения, неправильной зоны, выдачи, дубля и неизвестной метки.</div>
+                        <div class="d-grid gap-2">
+                            {% for sample in sample_rfids %}
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-start sample-rfid" data-rfid="{{ sample.rfid }}">
+                                <strong>{{ sample.label }}:</strong> {{ sample.rfid }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="muted-note">
+                        {% if session_scans_all_zones(session) %}
+                        Сеанс всех зон: известные RFID регистрируются как найденные, а незарегистрированная метка остается неизвестной.
+                        {% else %}
+                        Сеанс одной зоны: пример из текущей зоны регистрируется как найденный, пример из другой зоны как не на месте, а незарегистрированная метка остается неизвестной.
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="surface-card card h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <div class="section-title mb-0">Результаты сканирования в реальном времени</div>
+                            <div class="muted-note">Эти карточки показывают только текущую страницу; сохраненные результаты остаются привязанными к сеансу.</div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="clearVisibleResults">Очистить список</button>
+                    </div>
+                    <div id="scanResults" class="d-grid gap-3">
+                        <div class="text-secondary">Новые ответы сканирования появятся здесь.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const scanForm = document.getElementById("scanForm");
+const rfidInput = document.getElementById("rfidInput");
+const notesInput = document.getElementById("notesInput");
+const scanResults = document.getElementById("scanResults");
+const clearVisibleResultsButton = document.getElementById("clearVisibleResults");
+const completeSessionButton = document.getElementById("completeSessionButton");
+const csrfToken = window.CSRF_TOKEN || document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+const counters = {
+    recorded: {{ summary.total_recorded }},
+    found: {{ summary.found }},
+    rentedOut: {{ summary.rented_out }},
+    misplaced: {{ summary.misplaced }},
+    unknown: {{ summary.unknown }}
+};
+
+function updateCounter(id, value) {
+    document.getElementById(id).textContent = value;
+}
+
+function refreshCounters() {
+    updateCounter("count-recorded", counters.recorded);
+    updateCounter("count-found", counters.found);
+    updateCounter("count-rented-out", counters.rentedOut);
+    updateCounter("count-misplaced", counters.misplaced);
+    updateCounter("count-unknown", counters.unknown);
+}
+
+function badgeClassForStatus(status) {
+    switch (status) {
+        case "found":
+            return "text-bg-success";
+        case "rented":
+            return "text-bg-warning";
+        case "misplaced":
+            return "text-bg-dark";
+        case "unknown":
+            return "text-bg-secondary";
+        default:
+            return "text-bg-light";
+    }
+}
+
+function getStatusLabel(status) {
+    switch (status) {
+        case "found":
+            return "Найдено";
+        case "rented":
+            return "Выдано";
+        case "misplaced":
+            return "Не на месте";
+        case "unknown":
+            return "Неизвестно";
+        default:
+            return status || "-";
+    }
+}
+
+function addVisibleResult(data) {
+    if (scanResults.children.length === 1 && scanResults.textContent.includes("Новые ответы сканирования")) {
+        scanResults.innerHTML = "";
+    }
+
+    const card = document.createElement("div");
+    card.className = "soft-panel p-3";
+    const dueDate = data.expected_return_at ? new Date(data.expected_return_at).toLocaleString() : "-";
+
+    card.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                    <strong>${data.rfid || "-"}</strong>
+                    <span class="badge ${badgeClassForStatus(data.status)}">${getStatusLabel(data.status)}</span>
+                    ${data.duplicate ? '<span class="badge text-bg-info">уже отсканировано</span>' : ""}
+                    ${data.overdue ? '<span class="badge text-bg-danger">просрочено</span>' : ""}
+                </div>
+                <div class="small text-secondary mb-1">${data.message || ""}</div>
+                <div><strong>Книга:</strong> ${data.book_title || "-"}</div>
+                <div><strong>ID экземпляра:</strong> ${data.copy_id || "-"}</div>
+                <div><strong>Ожидаемая зона:</strong> ${data.expected_zone || "-"}</div>
+                <div><strong>Зона сеанса:</strong> ${data.session_zone || "-"}</div>
+                <div><strong>Читатель:</strong> ${data.borrower_name || "-"}</div>
+                <div><strong>Ожидаемый возврат:</strong> ${dueDate}</div>
+                <div><strong>Комментарий:</strong> ${data.notes || "-"}</div>
+            </div>
+            <button type="button" class="btn-close" aria-label="Закрыть"></button>
+        </div>
+    `;
+
+    card.querySelector(".btn-close").addEventListener("click", () => card.remove());
+    scanResults.prepend(card);
+}
+
+function applyCounterDelta(status) {
+    counters.recorded += 1;
+    if (status === "found") {
+        counters.found += 1;
+    } else if (status === "rented") {
+        counters.rentedOut += 1;
+    } else if (status === "misplaced") {
+        counters.misplaced += 1;
+    } else if (status === "unknown") {
+        counters.unknown += 1;
+    }
+    refreshCounters();
+}
+
+async function submitScan(rfid, notes) {
+    if (!rfid) {
+        return;
+    }
+
+    const response = await fetch("{{ url_for('scan_inventory_api', session_id=session.id) }}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "X-CSRFToken": csrfToken
+        },
+        body: JSON.stringify({ rfid, notes })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        addVisibleResult({
+            rfid,
+            status: "unknown",
+            message: data.message || data.error || "Сканирование не удалось.",
+            duplicate: false,
+            overdue: false,
+            notes
+        });
+        return;
+    }
+
+    if (!data.duplicate) {
+        applyCounterDelta(data.status);
+    }
+
+    addVisibleResult(data);
+}
+
+if (scanForm) {
+    scanForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const rfid = rfidInput.value.trim();
+        const notes = notesInput.value.trim();
+        rfidInput.value = "";
+        notesInput.value = "";
+        await submitScan(rfid, notes);
+        rfidInput.focus();
+    });
+}
+
+document.querySelectorAll(".sample-rfid").forEach((button) => {
+    button.addEventListener("click", async () => {
+        const rfid = button.getAttribute("data-rfid");
+        if (rfidInput) {
+            rfidInput.value = rfid;
+        }
+        await submitScan(rfid, notesInput ? notesInput.value.trim() : "");
+        if (rfidInput) {
+            rfidInput.focus();
+        }
+    });
+});
+
+clearVisibleResultsButton.addEventListener("click", () => {
+    scanResults.innerHTML = '<div class="text-secondary">Видимые ответы очищены. Сохраненные результаты сканирования остаются в сеансе.</div>';
+});
+
+if (completeSessionButton) {
+    completeSessionButton.addEventListener("click", async () => {
+        const response = await fetch("{{ url_for('complete_session_route', session_id=session.id) }}", {
+            method: "POST",
+            headers: {
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+                "X-CSRFToken": csrfToken
+            }
+        });
+        const data = await response.json();
+        if (response.ok && data.success) {
+            window.location.href = "{{ url_for('session_detail', id=session.id) }}";
+            return;
+        }
+        addVisibleResult({
+            rfid: "-",
+            status: "unknown",
+            message: data.message || data.error || "Не удалось завершить сеанс.",
+            duplicate: false,
+            overdue: false
+        });
+    });
+}
+</script>
+{% endblock %}

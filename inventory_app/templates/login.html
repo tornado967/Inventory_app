@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-5">
+                <div class="surface-card card">
+                    <div class="card-body p-4 p-md-5">
+                        <h1 class="h3 fw-semibold mb-3">Вход</h1>
+                        {% if temporary_admin_login_available %}
+                        <p class="page-intro mb-4">Войдите с временной учетной записью администратора, затем задайте постоянный пароль, который будет сохранен в базе данных.</p>
+                        {% else %}
+                        <p class="page-intro mb-4">Используйте текущую учетную запись администратора или зарегистрируйте нового пользователя.</p>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('login') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Имя пользователя или электронная почта</label>
+                                <input type="text" class="form-control" id="username" name="username" maxlength="120" required>
+                            </div>
+                            <div class="mb-4">
+                                <label for="password" class="form-label">Пароль</label>
+                                <input type="password" class="form-control" id="password" name="password" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Войти</button>
+                        </form>
+                        {% if temporary_admin_login_available %}
+                        <div class="mt-4 small text-secondary">
+                            Временные учетные данные администратора: <code>admin</code> / <code>admin</code>. Сразу после входа вам предложат задать постоянный пароль.
+                        </div>
+                        {% elif demo_admin_credentials_enabled %}
+                        <div class="mt-4 small text-secondary">
+                            Пароль администратора уже сохранен в базе данных. Используйте текущий пароль администратора для входа.
+                        </div>
+                        {% else %}
+                        <div class="mt-4 small text-secondary">
+                            В этой среде данные администратора задаются через переменные окружения.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

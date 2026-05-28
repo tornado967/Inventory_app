@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Результаты проверки{% endblock %}
+
+{% block content %}
+<div class="container pb-5">
+    {% if printable %}
+    <div class="alert alert-light border no-print mb-4">
+        <strong>{{ report_title or 'Печатный отчет по результатам' }}</strong><br>
+        {{ report_intro or 'Используйте диалог печати браузера, чтобы распечатать страницу или сохранить ее как PDF.' }}
+    </div>
+    {% endif %}
+
+    <div class="mb-4">
+        <h1 class="mb-1">{{ report_title or 'Результаты проверки' }}</h1>
+        <p class="page-intro mb-0">{{ report_intro or 'Все сохраненные результаты по сеансам инвентаризации, включая отсутствующие, перемещенные, неизвестные и выданные экземпляры.' }}</p>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4 col-xl-2"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Найдено</div><div class="fs-4 fw-semibold text-success">{{ stats.found }}</div></div></div></div>
+        <div class="col-md-4 col-xl-2"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Выдано</div><div class="fs-4 fw-semibold text-warning">{{ stats.rented_out }}</div></div></div></div>
+        <div class="col-md-4 col-xl-2"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Отсутствует</div><div class="fs-4 fw-semibold text-danger">{{ stats.missing }}</div></div></div></div>
+        <div class="col-md-4 col-xl-2"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Не на месте</div><div class="fs-4 fw-semibold">{{ stats.misplaced }}</div></div></div></div>
+        <div class="col-md-4 col-xl-2"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Неизвестно</div><div class="fs-4 fw-semibold text-secondary">{{ stats.unknown }}</div></div></div></div>
+        <div class="col-md-4 col-xl-2"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Сеансы</div><div class="fs-4 fw-semibold">{{ stats.total_sessions }}</div></div></div></div>
+    </div>
+
+    {% if not hide_filters %}
+    <div class="surface-card card mb-4 no-print">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-lg-3">
+                    <label class="form-label" for="status">Статус</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">Все статусы</option>
+                        <option value="found" {% if selected_status == 'found' %}selected{% endif %}>Найдено</option>
+                        <option value="rented_out" {% if selected_status == 'rented_out' %}selected{% endif %}>Выдано</option>
+                        <option value="missing" {% if selected_status == 'missing' %}selected{% endif %}>Отсутствует</option>
+                        <option value="misplaced" {% if selected_status == 'misplaced' %}selected{% endif %}>Не на месте</option>
+                        <option value="unknown" {% if selected_status == 'unknown' %}selected{% endif %}>Неизвестно</option>
+                    </select>
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label" for="date_from">С даты</label>
+                    <input type="date" class="form-control" id="date_from" name="date_from" value="{{ request.args.get('date_from', '') }}">
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label" for="date_to">По дату</label>
+                    <input type="date" class="form-control" id="date_to" name="date_to" value="{{ request.args.get('date_to', '') }}">
+                </div>
+                <div class="col-lg-3 d-flex align-items-end gap-2">
+                    <button class="btn btn-primary w-100">Применить</button>
+                    <a href="{{ url_for('inspection_results') }}" class="btn btn-outline-secondary">Сбросить</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="surface-card card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Время</th>
+                        <th>Сеанс</th>
+                        <th>Ответственный</th>
+                        <th>RFID</th>
+                        <th>Книга</th>
+                        <th>Статус</th>
+                        <th>Ожидаемая зона</th>
+                        <th>Область сеанса</th>
+                        <th>Читатель</th>
+                        <th>Ожидаемый возврат</th>
+                        <th>Заметки</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in results %}
+                    {% set status = normalize_result_status(result.status) %}
+                    <tr class="{% if status == 'missing' %}table-danger{% elif status == 'misplaced' %}table-warning{% elif result_is_overdue(result) %}table-danger{% endif %}">
+                        <td>{{ result.timestamp.strftime('%Y-%m-%d %H:%M') if result.timestamp else '-' }}</td>
+                        <td><a href="{{ url_for('session_detail', id=result.session_id) }}">#{{ result.session_id }}</a></td>
+                        <td>{{ get_responsible_user_label(result.inventory_session.responsible_user if result.inventory_session else none) }}</td>
+                        <td><code>{{ result.rfid_tag or '-' }}</code></td>
+                        <td>{{ result.book_title or result.expected_title or '-' }}</td>
+                        <td>
+                            <span class="badge text-bg-{% if status == 'found' %}success{% elif status == 'rented_out' %}warning{% elif status == 'missing' %}danger{% elif status == 'misplaced' %}dark{% else %}secondary{% endif %}">
+                                {{ get_result_status_label(status) }}
+                            </span>
+                        </td>
+                        <td>{{ result.expected_zone or '-' }}</td>
+                        <td>{{ result.zone or (get_session_scope_label(result.inventory_session) if result.inventory_session else '-') }}</td>
+                        <td>{{ result.borrower_name or (result.copy.borrower_name if result.copy else '-') or '-' }}</td>
+                        <td>
+                            {% set due = result.expected_return_at or (result.copy.expected_return_at if result.copy else none) %}
+                            {{ due.strftime('%Y-%m-%d %H:%M') if due else '-' }}
+                        </td>
+                        <td>{{ result.notes or '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="11" class="text-center py-4 text-secondary">По текущим фильтрам результаты проверки не найдены.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

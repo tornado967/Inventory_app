@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Редактировать зону' if editing else 'Создать зону' }}{% endblock %}
+
+{% block content %}
+<div class="container pb-5">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">{{ 'Редактировать зону' if editing else 'Создать зону' }}</h1>
+            <p class="page-intro mb-0">
+                {% if editing %}
+                Обновите название зоны{% if supports_zone_description %} и дополнительные сведения о расположении{% endif %}.
+                {% else %}
+                Добавьте новую зону хранения в учебное демо, не затрагивая подготовленные зоны по умолчанию.
+                {% endif %}
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('admin_zones') }}" class="btn btn-outline-secondary">Назад к зонам</a>
+        </div>
+    </div>
+
+    <div class="surface-card card">
+        <div class="card-body p-4">
+            <form method="POST" action="{{ url_for('admin_zone_edit', zone_id=zone.id) if editing else url_for('admin_zone_create') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="name">Название зоны</label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ form_values.name }}" maxlength="100" required>
+                    </div>
+                    {% if supports_zone_description %}
+                    <div class="col-md-6">
+                        <label class="form-label" for="description">Расположение / описание</label>
+                        <input type="text" class="form-control" id="description" name="description" value="{{ form_values.description }}">
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button class="btn btn-primary">{{ 'Сохранить изменения' if editing else 'Создать зону' }}</button>
+                    <a href="{{ url_for('admin_zones') }}" class="btn btn-outline-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

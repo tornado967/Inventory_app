@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Журнал активности{% endblock %}
+
+{% block content %}
+<div class="container pb-5">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">Журнал активности</h1>
+            <p class="page-intro mb-0">История аудита в базе данных для аутентификации, выдачи, инвентаризации, экспорта и ограниченного административного доступа.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('admin') }}" class="btn btn-outline-secondary">Обзор администрирования</a>
+            <a href="{{ url_for('admin_log_stats') }}" class="btn btn-outline-primary">Статистика журнала</a>
+            <a href="{{ url_for('admin_logs_export_csv', action=filters.action, username=filters.username, date_from=filters.date_from, date_to=filters.date_to, q=filters.q) }}" class="btn btn-dark">Экспорт журнала CSV</a>
+        </div>
+    </div>
+
+    <div class="surface-card card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="action">Действие</label>
+                    <select class="form-select" id="action" name="action">
+                        <option value="">Все действия</option>
+                        {% for action_name in action_options %}
+                        <option value="{{ action_name }}" {% if filters.action == action_name %}selected{% endif %}>{{ action_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="username">Имя пользователя</label>
+                    <input type="text" class="form-control" id="username" name="username" value="{{ filters.username }}" placeholder="admin">
+                </div>
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="date_from">С даты</label>
+                    <input type="date" class="form-control" id="date_from" name="date_from" value="{{ filters.date_from }}">
+                </div>
+                <div class="col-md-6 col-xl-2">
+                    <label class="form-label" for="date_to">По дату</label>
+                    <input type="date" class="form-control" id="date_to" name="date_to" value="{{ filters.date_to }}">
+                </div>
+                <div class="col-md-8 col-xl-2">
+                    <label class="form-label" for="q">Поиск</label>
+                    <input type="text" class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="действие, подробности, сущность">
+                </div>
+                <div class="col-md-4 col-xl-2">
+                    <label class="form-label" for="per_page">На страницу</label>
+                    <select class="form-select" id="per_page" name="per_page">
+                        {% for option in [25, 50, 100] %}
+                        <option value="{{ option }}" {% if filters.per_page == option %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary">Применить фильтры</button>
+                    <a href="{{ url_for('admin_logs') }}" class="btn btn-outline-secondary">Сбросить фильтры</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="surface-card card">
+        {% if logs.items %}
+        <div class="table-responsive">
+            <table class="table surface-table mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Создано</th>
+                        <th>Имя пользователя</th>
+                        <th>Роль</th>
+                        <th>Действие</th>
+                        <th>Тип сущности</th>
+                        <th>ID сущности</th>
+                        <th>Подробности</th>
+                        <th>IP-адрес</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs.items %}
+                    <tr>
+                        <td>{{ log.id }}</td>
+                        <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M') if log.created_at else '-' }}</td>
+                        <td>{{ get_activity_username_label(log.username) }}</td>
+                        <td>{{ get_role_label(log.role) if log.role else '-' }}</td>
+                        <td><code>{{ log.action }}</code></td>
+                        <td>{{ get_entity_type_label(log.entity_type) }}</td>
+                        <td>{{ log.entity_id or '-' }}</td>
+                        <td>{{ log.details or '-' }}</td>
+                        <td>{{ log.ip_address or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card-body py-5 text-center text-secondary">
+            Для текущих фильтров записи журнала активности пока не найдены.
+        </div>
+        {% endif %}
+    </div>
+
+    {% if logs.pages > 1 %}
+    <nav class="mt-4" aria-label="Пагинация журнала активности">
+        <ul class="pagination justify-content-center mb-0">
+            <li class="page-item {% if not logs.has_prev %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('admin_logs', page=logs.prev_num, per_page=filters.per_page, action=filters.action, username=filters.username, date_from=filters.date_from, date_to=filters.date_to, q=filters.q) if logs.has_prev else '#' }}">Назад</a>
+            </li>
+            <li class="page-item active"><span class="page-link">{{ logs.page }}</span></li>
+            <li class="page-item {% if not logs.has_next %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('admin_logs', page=logs.next_num, per_page=filters.per_page, action=filters.action, username=filters.username, date_from=filters.date_from, date_to=filters.date_to, q=filters.q) if logs.has_next else '#' }}">Далее</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

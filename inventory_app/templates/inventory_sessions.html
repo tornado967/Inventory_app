@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Сеансы инвентаризации{% endblock %}
+
+{% block styles %}
+<style>
+    .inventory-session-form .form-label,
+    .inventory-sessions-table th,
+    .inventory-sessions-table .responsible-cell {
+        white-space: nowrap;
+    }
+    .inventory-sessions-table .session-actions {
+        display: inline-flex;
+        gap: 0.45rem;
+        justify-content: flex-end;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container app-container pb-5">
+    <div class="mb-4">
+        <div class="kicker mb-1">Рабочий процесс инвентаризации</div>
+        <h1 class="h2 mb-1">Сеансы инвентаризации</h1>
+        <p class="page-intro mb-0">Создавайте сеанс по зоне, назначайте ответственного сотрудника, сканируйте RFID-метки и завершайте сеанс для фиксации отсутствующих и перемещенных экземпляров.</p>
+    </div>
+
+    {% if current_user_can_create_inventory_sessions() %}
+    <div class="surface-card card mb-4">
+        <div class="card-body p-4">
+            <div class="section-title">Создать сеанс</div>
+            <div class="muted-note mb-3">Используйте один сеанс для одной зоны полок или выберите все пять зон для полной проверки библиотеки.</div>
+            <form class="inventory-session-form" method="POST" action="{{ url_for('create_session') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3">
+                    <div class="col-lg-3">
+                        <label class="form-label" for="name">Название сеанса</label>
+                        <input type="text" class="form-control" id="name" name="name" maxlength="200" placeholder="Например: Еженедельная проверка Зоны 1" required>
+                    </div>
+                    <div class="col-lg-2">
+                        <label class="form-label" for="date">Дата сеанса</label>
+                        <input type="date" class="form-control" id="date" name="date" value="{{ today }}" required>
+                    </div>
+                    <div class="col-lg-3">
+                        <label class="form-label" for="storage_zone_id">Зона хранения</label>
+                        <select class="form-select" id="storage_zone_id" name="storage_zone_id" required>
+                            <option value="">Выберите область</option>
+                            <option value="all">Все 5 зон</option>
+                            {% for zone in zones %}
+                            <option value="{{ zone.id }}">{{ zone.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-lg-3">
+                        <label class="form-label" for="responsible_user_id">Ответственный сотрудник</label>
+                        <select class="form-select" id="responsible_user_id" name="responsible_user_id" required>
+                            <option value="">Выберите сотрудника</option>
+                            {% for user in inventory_users %}
+                            <option value="{{ user.id }}" {% if current_user.id == user.id %}selected{% endif %}>
+                                {{ user.username }} - {{ get_role_label(user.role.name) if user.role else '-' }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-lg-1 d-flex align-items-end">
+                        <button class="btn btn-primary w-100">Создать</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-light border mb-4">
+        Здесь можно открывать активные сеансы и просматривать результаты сканирования, но создавать новые сеансы могут только администратор или инспектор.
+    </div>
+    {% endif %}
+
+    <div class="surface-card card">
+        <div class="card-header py-3 px-4">
+            <div class="section-title">Существующие сеансы</div>
+            <div class="muted-note">Сеансы появляются здесь после создания администратором или инспектором.</div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover surface-table inventory-sessions-table mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Дата</th>
+                        <th>Область</th>
+                        <th>Ответственный сотрудник</th>
+                        <th>Статус</th>
+                        <th>Сохраненные результаты</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for session in sessions %}
+                    <tr>
+                        <td>{{ session.id }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span>{{ session.name }}</span>
+                                {% if is_seeded_demo_session(session) %}
+                                <span class="badge text-bg-info">Демо-сеанс</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>{{ session.date.strftime('%Y-%m-%d') if session.date else '-' }}</td>
+                        <td>{{ get_session_scope_label(session) }}</td>
+                        <td class="responsible-cell">{{ get_responsible_user_label(session.responsible_user) }}</td>
+                        <td>
+                            <span class="badge {{ 'text-bg-success' if session.status == 'active' else 'text-bg-secondary' }}">
+                                {{ get_session_status_label(session.status) }}
+                            </span>
+                        </td>
+                        <td>{{ session.inspection_results|length }}</td>
+                        <td class="text-end">
+                            <span class="session-actions">
+                            <a href="{{ url_for('session_detail', id=session.id) }}" class="btn btn-sm btn-outline-primary">Подробнее</a>
+                            <a href="{{ url_for('scan_inventory', session_id=session.id) }}" class="btn btn-sm btn-outline-success {% if session.status == 'completed' %}disabled{% endif %}">Сканировать</a>
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-secondary">Сеансы инвентаризации пока не созданы.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

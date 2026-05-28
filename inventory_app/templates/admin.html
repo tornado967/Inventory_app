@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+{% block title %}Администрирование{% endblock %}
+
+{% block styles %}
+<style>
+    .admin-shell {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    .admin-hero {
+        background:
+            radial-gradient(circle at top right, rgba(45, 109, 115, 0.18), transparent 34%),
+            linear-gradient(135deg, #fbfdfd 0%, #eef5f6 56%, #ffffff 100%);
+        border: 1px solid var(--border);
+        border-radius: 1.3rem;
+        overflow: hidden;
+    }
+    .admin-hero .card-body {
+        padding: 1.75rem;
+    }
+    .admin-hero-grid {
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+    }
+    .admin-title {
+        font-size: clamp(2rem, 4vw, 3rem);
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        margin: 0;
+        max-width: 12ch;
+    }
+    .admin-chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+    .admin-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.5rem 0.8rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(45, 109, 115, 0.16);
+        color: #315962;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    .btn-admin-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+    }
+    .btn-admin-primary:hover,
+    .btn-admin-primary:focus {
+        background: #24595e;
+        border-color: #24595e;
+        color: #ffffff;
+    }
+    .btn-admin-ghost {
+        border-color: rgba(45, 109, 115, 0.24);
+        color: var(--accent);
+        background: rgba(255, 255, 255, 0.8);
+    }
+    .btn-admin-ghost:hover,
+    .btn-admin-ghost:focus {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: #20494d;
+    }
+    .admin-pulse-card {
+        background: linear-gradient(160deg, #1c4a50 0%, #2d6d73 55%, #3b848b 100%);
+        border-radius: 1.1rem;
+        color: #ffffff;
+        padding: 1.35rem;
+        min-height: 100%;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .admin-pulse-list {
+        display: grid;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    .admin-pulse-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.8rem 0.9rem;
+        border-radius: 0.9rem;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .admin-pulse-item span {
+        font-size: 0.92rem;
+        color: rgba(255, 255, 255, 0.82);
+    }
+    .admin-pulse-item strong {
+        font-size: 1.15rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .admin-pulse-note {
+        color: rgba(255, 255, 255, 0.76);
+        font-size: 0.92rem;
+        margin: 0;
+    }
+    .admin-action-card {
+        border-radius: 1.1rem;
+    }
+    .admin-action-card .card-body {
+        padding: 1.4rem;
+    }
+    .admin-action-card h2 {
+        font-size: 1.12rem;
+        margin-bottom: 0.35rem;
+    }
+    .admin-link-stack {
+        display: grid;
+        gap: 0.7rem;
+        margin-top: 1rem;
+    }
+    .admin-link-tile {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        padding: 0.95rem 1rem;
+        border-radius: 0.95rem;
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, #ffffff 0%, #f9fbfc 100%);
+        transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .admin-link-tile:hover {
+        transform: translateY(-1px);
+        border-color: rgba(45, 109, 115, 0.34);
+        background: #f4fafb;
+    }
+    .admin-link-tile strong,
+    .admin-link-tile span {
+        display: block;
+        font-size: 0.98rem;
+        font-weight: 600;
+        color: var(--ink);
+        margin-bottom: 0.15rem;
+    }
+    .admin-link-tile small {
+        display: block;
+        color: var(--muted);
+        font-size: 0.86rem;
+        line-height: 1.45;
+    }
+    .admin-metrics-section .card-body,
+    .admin-preview-card .card-header,
+    .admin-preview-card .card-body {
+        padding-left: 1.4rem;
+        padding-right: 1.4rem;
+    }
+    .admin-metrics-grid {
+        display: grid;
+        gap: 0.9rem;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    }
+    .admin-metric-card {
+        padding: 1rem 1.05rem;
+        border-radius: 1rem;
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, #ffffff 0%, #f9fbfc 100%);
+    }
+    .admin-metric-card .metric-label {
+        color: var(--muted);
+        font-size: 0.84rem;
+        margin-bottom: 0.45rem;
+    }
+    .admin-metric-card .metric-value {
+        font-size: 1.95rem;
+        line-height: 1;
+        font-weight: 650;
+        color: var(--ink);
+    }
+    .admin-metric-card .metric-note {
+        margin-top: 0.45rem;
+        color: var(--muted);
+        font-size: 0.82rem;
+    }
+    .admin-metric-card.is-healthy {
+        background: linear-gradient(180deg, #fcfefd 0%, #f2faf7 100%);
+        border-color: #cfe4da;
+    }
+    .admin-metric-card.is-caution {
+        background: linear-gradient(180deg, #fffdf8 0%, #fbf5e8 100%);
+        border-color: #eadab4;
+    }
+    .admin-metric-card.is-alert {
+        background: linear-gradient(180deg, #fffdfd 0%, #fff3f2 100%);
+        border-color: #efc5c0;
+    }
+    .admin-metric-card.is-accent {
+        background: linear-gradient(180deg, #fcffff 0%, #eef7f7 100%);
+        border-color: #cfe0e1;
+    }
+    .admin-metric-card.is-idle {
+        background: linear-gradient(180deg, #fbfcfd 0%, #f2f5f7 100%);
+        border-color: #d7e0e6;
+    }
+    .admin-preview-card {
+        border-radius: 1.1rem;
+        overflow: hidden;
+    }
+    .admin-preview-card .card-header {
+        padding-top: 1.35rem;
+        padding-bottom: 1rem;
+    }
+    .admin-subtle-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.28rem 0.62rem;
+        border-radius: 999px;
+        background: var(--surface-soft);
+        border: 1px solid var(--border);
+        color: #38535c;
+        font-size: 0.8rem;
+        line-height: 1.2;
+    }
+    .admin-table-meta {
+        color: var(--muted);
+        font-size: 0.88rem;
+    }
+    .admin-state-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .admin-state-badge.is-active {
+        background: #e9f6ef;
+        color: #20764d;
+    }
+    .admin-state-badge.is-idle {
+        background: #f1f4f6;
+        color: #596b77;
+    }
+    @media (max-width: 991.98px) {
+        .admin-hero-grid {
+            grid-template-columns: 1fr;
+        }
+        .admin-title {
+            max-width: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set overview = namespace(active_users=0, zones_in_use=0) %}
+{% for user in users %}
+    {% if user_is_active(user) %}
+        {% set overview.active_users = overview.active_users + 1 %}
+    {% endif %}
+{% endfor %}
+{% for zone in zones %}
+    {% if zone.copies|length or zone.inventory_sessions|length %}
+        {% set overview.zones_in_use = overview.zones_in_use + 1 %}
+    {% endif %}
+{% endfor %}
+
+<div class="container pb-5">
+    <div class="admin-shell">
+        <section class="admin-hero">
+            <div class="card-body">
+                <div class="admin-hero-grid">
+                    <div>
+                        <div class="kicker mb-2">Рабочая область администратора</div>
+                        <h1 class="admin-title mb-3">Управляйте административной частью системы из одного места.</h1>
+                        <p class="page-intro mb-4">
+                            Этот обзор сосредоточен на задачах администратора: управлении учетными записями, сопровождении зон хранения и аудит-инструментах, которые не вынесены в основную навигацию.
+                        </p>
+                        <div class="admin-chip-row mb-4">
+                            <span class="admin-chip">Активных пользователей: {{ overview.active_users }}</span>
+                            <span class="admin-chip">Неактивных пользователей: {{ users|length - overview.active_users }}</span>
+                            <span class="admin-chip">Пустых зон: {{ stats.zones_count - overview.zones_in_use }}</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ url_for('admin_users') }}" class="btn btn-admin-primary">Управление пользователями</a>
+                            <a href="{{ url_for('admin_zones') }}" class="btn btn-admin-ghost">Управление зонами</a>
+                            <a href="{{ url_for('admin_log_stats') }}" class="btn btn-admin-ghost">Статистика журнала</a>
+                        </div>
+                    </div>
+
+                    <div class="admin-pulse-card">
+                        <div class="kicker text-white-50 mb-2">Пульс администратора</div>
+                        <div class="admin-pulse-list">
+                            <div class="admin-pulse-item">
+                                <span>Всего пользователей</span>
+                                <strong>{{ stats.users_count }}</strong>
+                            </div>
+                            <div class="admin-pulse-item">
+                                <span>Ролей доступа</span>
+                                <strong>{{ stats.roles_count }}</strong>
+                            </div>
+                            <div class="admin-pulse-item">
+                                <span>Настроенных зон</span>
+                                <strong>{{ stats.zones_count }}</strong>
+                            </div>
+                            <div class="admin-pulse-item">
+                                <span>Зон в работе</span>
+                                <strong>{{ overview.zones_in_use }}</strong>
+                            </div>
+                        </div>
+                        <p class="admin-pulse-note">
+                            Страница администрирования выступает как чистый центр управления структурой и доступом, а повседневные рабочие страницы остаются в основной навигации.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="row g-3">
+            <div class="col-lg-4">
+                <div class="surface-card card h-100 admin-action-card">
+                    <div class="card-body">
+                        <div class="kicker mb-2">Пользователи</div>
+                        <h2>Учетные записи и роли.</h2>
+                        <p class="muted-note mb-0">Создавайте сотрудников, меняйте права, сбрасывайте пароли и управляйте статусом доступа из одного выделенного раздела.</p>
+                        <div class="admin-link-stack">
+                            <a href="{{ url_for('admin_users') }}" class="admin-link-tile">
+                                <span>Управление пользователями</span>
+                                <small>Откройте полную таблицу пользователей с созданием, редактированием, активацией и деактивацией.</small>
+                            </a>
+                            <a href="{{ url_for('admin_user_create') }}" class="admin-link-tile">
+                                <span>Создать пользователя</span>
+                                <small>Добавьте новую учетную запись сотрудника с правильной ролью и надежным стартовым паролем.</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="surface-card card h-100 admin-action-card">
+                    <div class="card-body">
+                        <div class="kicker mb-2">Зоны хранения</div>
+                        <h2>Поддерживайте структуру в порядке.</h2>
+                        <p class="muted-note mb-0">Добавляйте или переименовывайте зоны и безопасно удаляйте только пустые, не затрагивая демо-данные и связанные сеансы.</p>
+                        <div class="admin-link-stack">
+                            <a href="{{ url_for('admin_zones') }}" class="admin-link-tile">
+                                <span>Управление зонами</span>
+                                <small>Откройте список зон с возможностью создания, редактирования и безопасного удаления.</small>
+                            </a>
+                            <a href="{{ url_for('admin_zone_create') }}" class="admin-link-tile">
+                                <span>Создать зону</span>
+                                <small>Добавьте новую зону хранения, не изменяя подготовленную демо-структуру.</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="surface-card card h-100 admin-action-card">
+                    <div class="card-body">
+                        <div class="kicker mb-2">Аудит</div>
+                        <h2>Дополнительные инструменты журнала.</h2>
+                        <p class="muted-note mb-0">Здесь собраны административные инструменты журнала, которые полезны, но не вынесены напрямую в верхнюю панель.</p>
+                        <div class="admin-link-stack">
+                            <a href="{{ url_for('admin_log_stats') }}" class="admin-link-tile">
+                                <span>Статистика журнала</span>
+                                <small>Просматривайте недавние события безопасности и самые частые действия, не покидая административную область.</small>
+                            </a>
+                            <a href="{{ url_for('admin_logs_export_csv') }}" class="admin-link-tile">
+                                <span>Экспорт журнала CSV</span>
+                                <small>Скачайте полный отфильтрованный набор данных аудита для анализа в таблице.</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="surface-card card admin-metrics-section">
+            <div class="card-body py-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                    <div>
+                        <div class="kicker mb-2">Счетчики администратора</div>
+                        <h2 class="h4 mb-1">Снимок структуры и доступа</h2>
+                        <p class="muted-note mb-0">Эти показатели сосредоточены на пользователях и зонах, а не дублируют рабочие страницы из основной навигации.</p>
+                    </div>
+                    <a href="{{ url_for('admin_logs_export_csv') }}" class="btn btn-admin-ghost">Экспорт журнала CSV</a>
+                </div>
+
+                <div class="admin-metrics-grid">
+                    <div class="admin-metric-card is-accent">
+                        <div class="metric-label">Пользователи</div>
+                        <div class="metric-value">{{ stats.users_count }}</div>
+                        <div class="metric-note">{{ overview.active_users }} активных учетных записей</div>
+                    </div>
+                    <div class="admin-metric-card is-healthy">
+                        <div class="metric-label">Активные учетные записи</div>
+                        <div class="metric-value">{{ overview.active_users }}</div>
+                        <div class="metric-note">Пользователи, которые могут входить в систему</div>
+                    </div>
+                    <div class="admin-metric-card is-caution">
+                        <div class="metric-label">Неактивные учетные записи</div>
+                        <div class="metric-value">{{ users|length - overview.active_users }}</div>
+                        <div class="metric-note">Учетные записи, которые сейчас отключены</div>
+                    </div>
+                    <div class="admin-metric-card is-accent">
+                        <div class="metric-label">Роли</div>
+                        <div class="metric-value">{{ stats.roles_count }}</div>
+                        <div class="metric-note">Доступ администратора, библиотекаря и инспектора</div>
+                    </div>
+                    <div class="admin-metric-card is-accent">
+                        <div class="metric-label">Зоны</div>
+                        <div class="metric-value">{{ stats.zones_count }}</div>
+                        <div class="metric-note">{{ overview.zones_in_use }} сейчас связаны с сеансами или экземплярами</div>
+                    </div>
+                    <div class="admin-metric-card is-healthy">
+                        <div class="metric-label">Зоны в работе</div>
+                        <div class="metric-value">{{ overview.zones_in_use }}</div>
+                        <div class="metric-note">Связаны с экземплярами или сеансами инвентаризации</div>
+                    </div>
+                    <div class="admin-metric-card is-idle">
+                        <div class="metric-label">Пустые зоны</div>
+                        <div class="metric-value">{{ stats.zones_count - overview.zones_in_use }}</div>
+                        <div class="metric-note">Доступны для очистки или будущего расширения</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</div>
+{% endblock %}

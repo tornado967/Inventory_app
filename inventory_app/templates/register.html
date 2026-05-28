@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-5">
+                <div class="surface-card card">
+                    <div class="card-body p-4 p-md-5">
+                        <h1 class="h3 fw-semibold mb-3">Создать учетную запись</h1>
+                        <p class="page-intro mb-4">Аутентификация в этом учебном демо намеренно упрощена.</p>
+                        <form method="POST" action="{{ url_for('register') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-3">
+                                <label for="regUsername" class="form-label">Имя пользователя</label>
+                                <input type="text" class="form-control" id="regUsername" name="regUsername" maxlength="80" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="regEmail" class="form-label">Электронная почта</label>
+                                <input type="email" class="form-control" id="regEmail" name="regEmail" maxlength="120" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="regPassword" class="form-label">Пароль</label>
+                                <input type="password" class="form-control" id="regPassword" name="regPassword" minlength="8" required>
+                                <div class="form-text">Используйте не менее 8 символов и избегайте очевидных паролей.</div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="regRole" class="form-label">Роль</label>
+                                <select class="form-select" id="regRole" name="regRole">
+                                    <option value="librarian">Библиотекарь</option>
+                                    <option value="inspector">Инспектор</option>
+                                </select>
+                                <div class="form-text">Учетные записи администратора управляются отдельно от публичной регистрации.</div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Зарегистрироваться</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Отчеты{% endblock %}
+
+{% block content %}
+<div class="container pb-5">
+    {% if printable %}
+    <div class="alert alert-light border no-print mb-4">
+        <strong>{{ report_title or 'Печатная сводка по инвентаризации' }}</strong><br>
+        {{ report_intro or 'Используйте диалог печати браузера, чтобы распечатать страницу или сохранить ее как PDF.' }}
+    </div>
+    {% endif %}
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">{{ report_title or 'Отчеты по инвентаризации' }}</h1>
+            <p class="page-intro mb-0">{{ report_intro or 'Компактные учебные отчеты по сеансам инвентаризации, расхождениям, экземплярам по зонам и сопутствующему состоянию выдачи.' }}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            <a href="{{ url_for('export_all_xlsx') }}" class="btn btn-outline-primary">Экспорт всех XLSX</a>
+            <a href="{{ url_for('export_all_pdf') }}" class="btn btn-outline-dark">Экспорт всех PDF</a>
+            <a href="{{ url_for('generate_losses_report') }}" class="btn btn-outline-secondary">Список расхождений</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-xl-3"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Сеансы инвентаризации</div><div class="fs-4 fw-semibold">{{ stats.total_sessions }}</div><div class="muted-note">{{ stats.active_sessions }} активных / {{ stats.completed_sessions }} завершенных</div></div></div></div>
+        <div class="col-md-6 col-xl-3"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Проверенные результаты</div><div class="fs-4 fw-semibold">{{ stats.results_total }}</div><div class="muted-note">{{ stats.rented_out }} результатов по выданным экземплярам</div></div></div></div>
+        <div class="col-md-6 col-xl-3"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Расхождения</div><div class="fs-4 fw-semibold text-danger">{{ stats.missing + stats.misplaced + stats.unknown }}</div><div class="muted-note">{{ stats.missing }} отсутствует / {{ stats.misplaced }} не на месте / {{ stats.unknown }} неизвестно</div></div></div></div>
+        <div class="col-md-6 col-xl-3"><div class="stat-card card"><div class="card-body"><div class="small text-secondary">Сопутствующая выдача</div><div class="fs-4 fw-semibold">{{ stats.active_rentals }}</div><div class="muted-note">{{ stats.overdue }} просроченных выданных экземпляров</div></div></div></div>
+    </div>
+
+    <div class="surface-card card mb-4">
+        <div class="card-header bg-white border-0 pt-4 px-4">
+            <h2 class="h5 mb-1">Отчет по сеансам инвентаризации</h2>
+            <p class="page-intro mb-0">Последние сеансы с ответственным сотрудником, областью проверки и количеством расхождений.</p>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Зона / область</th>
+                        <th>Ответственный сотрудник</th>
+                        <th>Дата</th>
+                        <th>Статус</th>
+                        <th>Проверено</th>
+                        <th>Отсутствует</th>
+                        <th>Не на месте</th>
+                        <th>Неизвестно</th>
+                        <th>Выдано</th>
+                        <th class="no-print"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in session_rows %}
+                    {% set session = row.session %}
+                    {% set summary = row.summary %}
+                    <tr>
+                        <td><a href="{{ url_for('session_detail', id=session.id) }}">#{{ session.id }}</a></td>
+                        <td>{{ session.name }}</td>
+                        <td>{{ get_session_scope_label(session) }}</td>
+                        <td>{{ get_responsible_user_label(session.responsible_user) }}</td>
+                        <td>{{ session.date.strftime('%Y-%m-%d') if session.date else '-' }}</td>
+                        <td><span class="badge {{ 'text-bg-success' if session.status == 'active' else 'text-bg-secondary' }}">{{ get_session_status_label(session.status) }}</span></td>
+                        <td>{{ summary.total_recorded }}</td>
+                        <td>{{ summary.missing }}</td>
+                        <td>{{ summary.misplaced }}</td>
+                        <td>{{ summary.unknown }}</td>
+                        <td>{{ summary.rented_out }}</td>
+                        <td class="text-end no-print">
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="{{ url_for('export_session_xlsx', id=session.id) }}" class="btn btn-sm btn-outline-primary">XLSX</a>
+                                <a href="{{ url_for('export_session_pdf', id=session.id) }}" class="btn btn-sm btn-outline-dark">PDF</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="12" class="text-center py-4 text-secondary">Сеансы инвентаризации пока не созданы.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <div class="surface-card card h-100">
+                <div class="card-header bg-white border-0 pt-4 px-4">
+                    <h2 class="h5 mb-1">Список расхождений</h2>
+                    <p class="page-intro mb-0">Последние результаты, в которых экземпляры не были найдены в ожидаемом состоянии.</p>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Время</th>
+                                <th>Сеанс</th>
+                                <th>Ответственный</th>
+                                <th>RFID</th>
+                                <th>Статус</th>
+                                <th>Книга</th>
+                                <th>Заметки</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in discrepancy_results %}
+                            {% set status = normalize_result_status(result.status) %}
+                            <tr class="{% if status == 'missing' %}table-danger{% elif status == 'misplaced' %}table-warning{% endif %}">
+                                <td>{{ result.timestamp.strftime('%Y-%m-%d %H:%M') if result.timestamp else '-' }}</td>
+                                <td><a href="{{ url_for('session_detail', id=result.session_id) }}">#{{ result.session_id }}</a></td>
+                                <td>{{ get_responsible_user_label(result.inventory_session.responsible_user if result.inventory_session else none) }}</td>
+                                <td><code>{{ result.rfid_tag or '-' }}</code></td>
+                                <td>{{ get_result_status_label(status) }}</td>
+                                <td>{{ result.book_title or result.expected_title or '-' }}</td>
+                                <td>{{ result.notes or '-' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-secondary">Записи о расхождениях пока отсутствуют.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5">
+            <div class="surface-card card h-100">
+                <div class="card-header bg-white border-0 pt-4 px-4">
+                    <h2 class="h5 mb-1">Экземпляры по зонам</h2>
+                    <p class="page-intro mb-0">Фиксированные опорные зоны, используемые в демонстрационном наборе данных.</p>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Зона</th>
+                                <th>Всего</th>
+                                <th>В наличии</th>
+                                <th>Выдано</th>
+                                <th>Утеряно</th>
+                                <th class="no-print"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in zone_rows %}
+                            <tr>
+                                <td>{{ row.zone.name }}</td>
+                                <td>{{ row.counts.total }}</td>
+                                <td>{{ row.counts.available }}</td>
+                                <td>{{ row.counts.rented }}</td>
+                                <td>{{ row.counts.lost }}</td>
+                                <td class="text-end no-print">
+                                    <a href="{{ url_for('rfid_report', zone=row.zone.name) }}" class="btn btn-sm btn-outline-secondary">Печать</a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-secondary">Зоны не найдены.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="surface-card card mt-4">
+        <div class="card-header bg-white border-0 pt-4 px-4">
+            <h2 class="h5 mb-1">Сопутствующий просмотр выдачи</h2>
+            <p class="page-intro mb-0">Состояние выдачи и просрочки учитывается только для того, чтобы взятые книги не считались отсутствующими во время инвентаризации.</p>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>RFID</th>
+                        <th>Книга</th>
+                        <th>Зона</th>
+                        <th>Читатель</th>
+                        <th>Ожидаемый возврат</th>
+                        <th>Просрочено</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for copy in active_rentals %}
+                    <tr class="{% if is_copy_overdue(copy) %}table-danger{% endif %}">
+                        <td><code>{{ copy.rfid_tag }}</code></td>
+                        <td>{{ copy.bibliographic_record.title if copy.bibliographic_record else '-' }}</td>
+                        <td>{{ copy.storage_zone.name if copy.storage_zone else '-' }}</td>
+                        <td>{{ copy.borrower_name or '-' }}</td>
+                        <td>{{ copy.expected_return_at.strftime('%Y-%m-%d %H:%M') if copy.expected_return_at else '-' }}</td>
+                        <td>{% if is_copy_overdue(copy) %}<span class="badge text-bg-danger">Просрочено</span>{% else %}-{% endif %}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-secondary">Сейчас нет активных выдач.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

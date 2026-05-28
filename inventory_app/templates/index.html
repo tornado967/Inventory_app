@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Демо инвентаризации библиотеки{% endblock %}
+
+{% block styles %}
+<style>
+    .landing-hero {
+        padding: 4rem 0 3rem;
+    }
+    .landing-panel {
+        background:
+            linear-gradient(135deg, rgba(36, 107, 116, 0.1), rgba(255, 242, 232, 0.72)),
+            #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+    }
+    .landing-copy {
+        padding: clamp(2rem, 5vw, 4rem);
+    }
+    .landing-title {
+        max-width: 13ch;
+        line-height: 1.02;
+    }
+    .landing-demo {
+        height: 100%;
+        min-height: 410px;
+        padding: clamp(1.25rem, 3vw, 2rem);
+        background: #17212b;
+        color: #eaf2f4;
+    }
+    .demo-window {
+        height: 100%;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 0.5rem;
+        background: #1f2d38;
+        overflow: hidden;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .demo-window-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.04);
+    }
+    .demo-dot {
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 50%;
+        background: #f2b26b;
+    }
+    .demo-dot:nth-child(2) {
+        background: #7fc7a5;
+    }
+    .demo-dot:nth-child(3) {
+        background: #78a9d9;
+    }
+    .demo-grid {
+        display: grid;
+        gap: 0.8rem;
+        padding: 1rem;
+    }
+    .demo-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 1rem;
+        align-items: center;
+        padding: 0.9rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 0.5rem;
+        background: rgba(255, 255, 255, 0.05);
+    }
+    .demo-row strong,
+    .demo-row span {
+        display: block;
+    }
+    .demo-row span {
+        color: rgba(234, 242, 244, 0.7);
+        font-size: 0.9rem;
+    }
+    .demo-status {
+        padding: 0.3rem 0.55rem;
+        border-radius: 0.45rem;
+        background: rgba(127, 199, 165, 0.15);
+        color: #a7e4c8;
+        white-space: nowrap;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+    .demo-status.is-warn {
+        background: rgba(242, 178, 107, 0.16);
+        color: #ffd59b;
+    }
+    .quick-start {
+        border-left: 4px solid var(--warm);
+        background: var(--warm-soft);
+    }
+    @media (max-width: 991.98px) {
+        .landing-hero {
+            padding-top: 2rem;
+        }
+        .landing-title {
+            max-width: 100%;
+        }
+        .landing-demo {
+            min-height: auto;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="landing-hero">
+    <div class="container app-container">
+        <div class="landing-panel">
+            <div class="row g-0">
+                <div class="col-lg-7">
+                    <div class="landing-copy">
+                        <span class="badge text-bg-light border mb-3">Учебная демонстрационная система</span>
+                        <h1 class="display-5 fw-semibold mb-3 landing-title">Инвентаризация библиотечного фонда</h1>
+                        <p class="lead text-secondary mb-4">
+                            Это демо на Flask показывает рабочий процесс инвентаризации библиотечного фонда для небольшой библиотеки: библиографические записи, физические экземпляры с RFID-метками, выдачу, возвраты и сеансы инвентаризации по пяти фиксированным зонам.
+                        </p>
+                        <div class="d-flex flex-wrap gap-3">
+                            <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">Вход</a>
+                            <a href="{{ url_for('register') }}" class="btn btn-outline-secondary btn-lg">Регистрация</a>
+                        </div>
+                        <div class="quick-start mt-4 p-3 rounded-2 border">
+                            <strong>Быстрый старт:</strong> используйте <code>admin</code> / <code>admin</code>, откройте каталог, просмотрите подготовленные книги, выдайте или верните экземпляр, затем создайте сеанс инвентаризации и отсканируйте видимые демо-RFID-метки.
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="landing-demo">
+                        <div class="demo-window">
+                            <div class="demo-window-bar">
+                                <span class="demo-dot"></span>
+                                <span class="demo-dot"></span>
+                                <span class="demo-dot"></span>
+                            </div>
+                            <div class="demo-grid">
+                                <div class="demo-row">
+                                    <div>
+                                        <strong>Зона 1</strong>
+                                        <span>RFID-BULK-0018 найден</span>
+                                    </div>
+                                    <span class="demo-status">Найдено</span>
+                                </div>
+                                <div class="demo-row">
+                                    <div>
+                                        <strong>Зона 3</strong>
+                                        <span>Экземпляр числится в другой зоне</span>
+                                    </div>
+                                    <span class="demo-status is-warn">Не на месте</span>
+                                </div>
+                                <div class="demo-row">
+                                    <div>
+                                        <strong>Выдача</strong>
+                                        <span>3 экземпляра не считаются пропавшими</span>
+                                    </div>
+                                    <span class="demo-status">Учтено</span>
+                                </div>
+                                <div class="demo-row">
+                                    <div>
+                                        <strong>Отчет</strong>
+                                        <span>XLSX и PDF готовы для выгрузки</span>
+                                    </div>
+                                    <span class="demo-status">Готово</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

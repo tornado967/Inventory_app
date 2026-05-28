@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Демо инвентаризации библиотеки{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #17212b;
+            --muted: #667789;
+            --border: #dde5ec;
+            --border-strong: #bdcbd6;
+            --surface: #ffffff;
+            --surface-soft: #f7f9fc;
+            --accent: #246b74;
+            --accent-strong: #194f56;
+            --accent-soft: #e7f3f4;
+            --warm: #a85d32;
+            --warm-soft: #fff2e8;
+            --shadow: 0 16px 40px rgba(23, 33, 43, 0.08);
+        }
+        body {
+            min-height: 100vh;
+            background:
+                linear-gradient(180deg, #f8fbfd 0%, #eef3f6 42%, #f7f9fb 100%);
+            color: var(--ink);
+            display: flex;
+            flex-direction: column;
+            font-feature-settings: "kern";
+        }
+        main {
+            flex: 1;
+            padding-bottom: 2rem;
+        }
+        .app-container {
+            max-width: 1280px;
+        }
+        .app-sidebar {
+            background: rgba(255, 255, 255, 0.97);
+            border-right: 1px solid var(--border);
+            box-shadow: 12px 0 32px rgba(23, 33, 43, 0.06);
+            backdrop-filter: blur(12px);
+            z-index: 1030;
+        }
+        .sidebar-brand {
+            display: inline-flex;
+            align-items: center;
+            color: var(--ink) !important;
+            font-weight: 700;
+            line-height: 1.2;
+            text-decoration: none;
+            white-space: normal;
+        }
+        .sidebar-brand::before {
+            content: "";
+            flex: 0 0 auto;
+            width: 0.70rem;
+            height: 0.65rem;
+            margin-right: 0.55rem;
+            border-radius: 2px;
+            background: var(--accent);
+            box-shadow: 5px 5px 0 var(--warm);
+        }
+        .sidebar-toggle {
+            border-color: var(--border-strong);
+        }
+        .sidebar-nav {
+            gap: 0.25rem;
+        }
+        .app-sidebar .nav-link {
+            color: var(--muted) !important;
+            display: flex;
+            align-items: center;
+            border-radius: 0.5rem;
+            padding: 0.58rem 0.72rem !important;
+            white-space: nowrap;
+            transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+        }
+        .app-sidebar .nav-link:hover,
+        .app-sidebar .nav-link.active {
+            background: var(--accent-soft);
+            color: var(--accent) !important;
+        }
+        .app-sidebar .nav-link:hover {
+            transform: translateX(2px);
+        }
+        .sidebar-account {
+            padding: 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            background: var(--surface-soft);
+        }
+        .sidebar-account-label {
+            color: var(--muted);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .sidebar-account-name {
+            color: var(--ink);
+            font-weight: 700;
+            line-height: 1.25;
+        }
+        .sidebar-account-role {
+            color: var(--accent);
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+        .sidebar-account-name,
+        .sidebar-account-role {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .surface-card,
+        .hero-card,
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .surface-card .card-header,
+        .hero-card .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--border);
+        }
+        .stat-card .card-body {
+            padding: 1rem 1.1rem;
+        }
+        .stat-card {
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .stat-card:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-2px);
+        }
+        .page-intro {
+            color: var(--muted);
+            max-width: 70ch;
+        }
+        .kicker {
+            color: var(--muted);
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .summary-grid {
+            display: grid;
+            gap: 0.9rem;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        }
+        .summary-grid .stat-label {
+            color: var(--muted);
+            font-size: 0.82rem;
+            margin-bottom: 0.35rem;
+        }
+        .summary-grid .stat-value {
+            font-size: 1.75rem;
+            font-weight: 600;
+            line-height: 1.1;
+        }
+        .surface-table {
+            --bs-table-bg: transparent;
+        }
+        .surface-table tbody tr,
+        .table tbody tr {
+            transition: background-color 0.15s ease;
+        }
+        .table-hover > tbody > tr:hover > * {
+            --bs-table-bg-state: #f3fafb;
+        }
+        .surface-table thead th {
+            border-bottom-width: 1px;
+            color: var(--muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .surface-table > :not(caption) > * > * {
+            padding: 0.85rem 1rem;
+            vertical-align: middle;
+        }
+        .muted-note {
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+        .soft-panel {
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+        }
+        .code-pill {
+            display: inline-block;
+            padding: 0.2rem 0.45rem;
+            border-radius: 0.4rem;
+            background: #eef3f6;
+            color: #334e60;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.85rem;
+        }
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+        .btn {
+            border-radius: 0.5rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            --bs-btn-bg: var(--accent);
+            --bs-btn-border-color: var(--accent);
+            --bs-btn-hover-bg: var(--accent-strong);
+            --bs-btn-hover-border-color: var(--accent-strong);
+            --bs-btn-active-bg: var(--accent-strong);
+            --bs-btn-active-border-color: var(--accent-strong);
+        }
+        .btn-outline-primary {
+            --bs-btn-color: var(--accent);
+            --bs-btn-border-color: #87adb2;
+            --bs-btn-hover-bg: var(--accent);
+            --bs-btn-hover-border-color: var(--accent);
+        }
+        .form-control,
+        .form-select {
+            border-color: var(--border-strong);
+            border-radius: 0.5rem;
+            min-height: 2.55rem;
+        }
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 0.22rem rgba(36, 107, 116, 0.14);
+        }
+        .badge {
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .alert {
+            border-radius: 0.5rem;
+            box-shadow: 0 12px 28px rgba(23, 33, 43, 0.06);
+        }
+        .page-shell {
+            padding-top: 1.25rem;
+        }
+        .table td:last-child,
+        .table th:last-child {
+            white-space: nowrap;
+        }
+        footer {
+            border-top: 1px solid var(--border);
+            background: transparent;
+            color: var(--muted);
+        }
+        @media (min-width: 1200px) {
+            body {
+                padding-left: 20rem;
+            }
+            .app-sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: 20rem;
+                display: flex;
+                flex-direction: column;
+                padding: 1.25rem;
+                overflow-y: auto;
+            }
+            .app-sidebar-body {
+                display: block !important;
+            }
+            .sidebar-toggle {
+                display: none;
+            }
+        }
+        @media (max-width: 1199.98px) {
+            .app-sidebar {
+                position: sticky;
+                top: 0;
+                padding: 0.85rem 1rem;
+                border-right: 0;
+                border-bottom: 1px solid var(--border);
+                box-shadow: 0 8px 24px rgba(23, 33, 43, 0.05);
+            }
+            .sidebar-shell {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+            }
+            .sidebar-brand {
+                max-width: calc(100vw - 5.5rem);
+            }
+            .app-sidebar-body {
+                padding-top: 0.85rem;
+            }
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: #ffffff;
+            }
+            main {
+                padding-bottom: 0;
+            }
+        }
+    </style>
+    {% block styles %}{% endblock %}
+</head>
+<body>
+    <aside class="app-sidebar navbar-light no-print">
+        <div class="sidebar-shell">
+            <a class="sidebar-brand" href="{{ url_for('index') }}">Демо инвентаризации библиотеки</a>
+            <button class="navbar-toggler sidebar-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-controls="sidebarNav" aria-expanded="false" aria-label="Переключить навигацию">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
+        <div class="collapse app-sidebar-body" id="sidebarNav">
+            {% if current_user.is_authenticated %}
+            <div class="sidebar-account mt-3 mb-3" title="{{ current_user.username }} - {{ get_role_label(get_user_role_name()) }}">
+                <span class="sidebar-account-label">Аккаунт</span>
+                <span class="sidebar-account-name">{{ current_user.username }}</span>
+                <span class="sidebar-account-role">{{ get_role_label(get_user_role_name()) }}</span>
+            </div>
+            {% endif %}
+            <ul class="nav flex-column sidebar-nav">
+                    {% if current_user.is_authenticated %}
+                    {% if current_user_must_change_password %}
+                    <li class="nav-item"><a class="nav-link {% if request.endpoint == 'admin_password_change' %}active{% endif %}" href="{{ url_for('admin_password_change') }}">Задать пароль администратора</a></li>
+                    {% else %}
+                    {% if current_user_can_view_books() %}
+                    <li class="nav-item"><a class="nav-link {% if request.endpoint == 'books' or request.endpoint == 'book_detail' %}active{% endif %}" href="{{ url_for('books') }}">Каталог</a></li>
+                    {% endif %}
+                    {% if current_user_can_run_inventory() %}
+                    <li class="nav-item"><a class="nav-link {% if request.endpoint in ['inventory_sessions', 'create_session', 'session_detail', 'scan_inventory'] %}active{% endif %}" href="{{ url_for('inventory_sessions') }}">Сеансы инвентаризации</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.endpoint == 'inspection_results' %}active{% endif %}" href="{{ url_for('inspection_results') }}">Результаты проверки</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}" href="{{ url_for('reports') }}">Отчеты</a></li>
+                    {% endif %}
+                    {% if current_user_can_view_admin() %}
+                    <li class="nav-item"><a class="nav-link {% if request.endpoint == 'admin' %}active{% endif %}" href="{{ url_for('admin') }}">Администрирование</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.endpoint in ['admin_logs', 'admin_log_stats'] %}active{% endif %}" href="{{ url_for('admin_logs') }}">Журнал активности</a></li>
+                    {% endif %}
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Выйти</a></li>
+                    {% else %}
+                    <li class="nav-item"><a class="nav-link {% if request.endpoint == 'login' %}active{% endif %}" href="{{ url_for('login') }}">Вход</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.endpoint == 'register' %}active{% endif %}" href="{{ url_for('register') }}">Регистрация</a></li>
+                    {% endif %}
+            </ul>
+        </div>
+    </aside>
+
+    <main>
+        <div class="container app-container pt-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="py-3 mt-4 no-print">
+        <div class="container app-container d-flex flex-column flex-md-row justify-content-between gap-2">
+            <small>Учебное демо для инвентаризации библиотечного фонда, выдачи экземпляров и проверки по зонам хранения.</small>
+            {% if temporary_admin_login_available %}
+            <small>Первый вход администратора: <strong>admin / admin</strong>, затем задайте постоянный пароль.</small>
+            {% elif demo_admin_credentials_enabled %}
+            <small>Пароль администратора уже сохранен в базе данных.</small>
+            {% else %}
+            <small>Данные администратора задаются через переменные окружения.</small>
+            {% endif %}
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const csrfMetaTag = document.querySelector('meta[name="csrf-token"]');
+        window.CSRF_TOKEN = csrfMetaTag ? csrfMetaTag.content : "";
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

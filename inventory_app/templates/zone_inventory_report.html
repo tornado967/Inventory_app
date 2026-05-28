@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Отчет по зоне{% endblock %}
+
+{% block content %}
+<div class="container pb-5">
+    <div class="alert alert-light border no-print mb-4">
+        <strong>{{ report_title or 'Отчет по инвентаризации зоны' }}</strong><br>
+        {{ report_intro or 'Используйте диалог печати браузера, чтобы распечатать страницу или сохранить ее как PDF.' }}
+    </div>
+
+    <div class="mb-4">
+        <h1 class="mb-1">{{ report_title or ('Экземпляры по зоне: ' ~ zone.name) }}</h1>
+        <p class="page-intro mb-0">Фиксированная демо-инвентаризация зоны с отображением RFID, названия книги и текущего статуса экземпляра.</p>
+    </div>
+
+    <div class="surface-card card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID экземпляра</th>
+                        <th>RFID</th>
+                        <th>Название</th>
+                        <th>Статус</th>
+                        <th>Читатель</th>
+                        <th>Ожидаемый возврат</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for copy in copies %}
+                    <tr class="{% if copy.status == 'lost' %}table-secondary{% elif is_copy_overdue(copy) %}table-danger{% endif %}">
+                        <td>#{{ copy.id }}</td>
+                        <td><code>{{ copy.rfid_tag or '-' }}</code></td>
+                        <td>{{ copy.bibliographic_record.title if copy.bibliographic_record else '-' }}</td>
+                        <td>{{ get_copy_status_label(copy.status) }}</td>
+                        <td>{{ copy.borrower_name or '-' }}</td>
+                        <td>{{ copy.expected_return_at.strftime('%Y-%m-%d %H:%M') if copy.expected_return_at else '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-secondary">Для этой зоны экземпляры не найдены.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

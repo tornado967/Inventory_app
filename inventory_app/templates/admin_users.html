@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Управление пользователями{% endblock %}
+
+{% block content %}
+<div class="container pb-5">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">Управление пользователями</h1>
+            <p class="page-intro mb-0">Создавайте учетные записи сотрудников, обновляйте имена и роли, сбрасывайте пароли и удаляйте учетные записи, которые больше не нужны.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('admin') }}" class="btn btn-outline-secondary">Обзор администрирования</a>
+            <a href="{{ url_for('admin_user_create') }}" class="btn btn-primary">Создать пользователя</a>
+        </div>
+    </div>
+
+    <div class="surface-card card">
+        <div class="table-responsive">
+            <table class="table surface-table mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Имя пользователя</th>
+                        <th>Электронная почта</th>
+                        <th>Роль</th>
+                        <th>Статус</th>
+                        <th>Создано</th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    {% set created_at = get_first_present_attribute(user, 'created_at') %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ get_role_label(user.role.name) if user.role else '-' }}</td>
+                        <td>
+                            {% if user_is_active(user) %}
+                            <span class="badge text-bg-success">Активен</span>
+                            {% else %}
+                            <span class="badge text-bg-secondary">Неактивен</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ created_at.strftime('%Y-%m-%d %H:%M') if created_at else '-' }}</td>
+                        <td class="text-end">
+                            <div class="d-flex flex-wrap justify-content-end gap-2">
+                                <a href="{{ url_for('admin_user_edit', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">Редактировать</a>
+                                <a href="{{ url_for('admin_user_edit', user_id=user.id) }}#reset-password-form" class="btn btn-sm btn-outline-secondary">Сбросить пароль</a>
+                                <form method="POST" action="{{ url_for('admin_user_delete', user_id=user.id) }}" onsubmit='return confirm({{ ("Удалить пользователя " ~ user.username ~ "? Это действие нельзя отменить.")|tojson }});'>
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-danger" {% if current_user.id == user.id %}disabled{% endif %}>Удалить</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-secondary">Пользователи не найдены.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

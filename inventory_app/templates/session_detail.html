@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Детали сеанса{% endblock %}
+
+{% block content %}
+<div class="container app-container pb-5">
+    {% if printable %}
+    <div class="alert alert-light border no-print mb-4">
+        <strong>{{ report_title or 'Печатный отчет по сеансу' }}</strong><br>
+        {{ report_intro or 'Используйте диалог печати браузера, чтобы распечатать страницу или сохранить ее как PDF.' }}
+    </div>
+    {% endif %}
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+        <div>
+            {% if not printable %}
+            <a href="{{ url_for('inventory_sessions') }}" class="text-decoration-none small no-print">&larr; Назад к сеансам инвентаризации</a>
+            {% endif %}
+            <div class="kicker mt-2 mb-1">Детали сеанса</div>
+            <h1 class="h2 mb-1">Сеанс #{{ session.id }}: {{ session.name }}</h1>
+            <p class="page-intro mb-0">{{ get_session_scope_label(session) }} - {{ session.date.strftime('%Y-%m-%d') if session.date else '-' }} - {{ get_session_status_label(session.status) }}</p>
+            {% if is_seeded_demo_session(session) %}
+            <div class="mt-2"><span class="badge text-bg-info">Демо-сеанс</span></div>
+            {% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            {% if session.status == 'active' %}
+            <a href="{{ url_for('scan_inventory', session_id=session.id) }}" class="btn btn-success">Продолжить сканирование</a>
+            <button type="button" class="btn btn-primary" id="completeSessionButton">Завершить сеанс</button>
+            {% else %}
+            <a href="{{ url_for('scan_inventory', session_id=session.id) }}" class="btn btn-outline-secondary">Открыть страницу сканирования</a>
+            {% endif %}
+            <a href="{{ url_for('export_session_xlsx', id=session.id) }}" class="btn btn-outline-primary">Экспорт XLSX</a>
+            <a href="{{ url_for('export_session_pdf', id=session.id) }}" class="btn btn-outline-dark">Экспорт PDF</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-4">
+            <div class="soft-panel p-3 h-100">
+                <div class="section-title">Область сеанса</div>
+                <div>{{ get_session_scope_label(session) }}</div>
+                <div class="muted-note">Статус: {{ get_session_status_label(session.status) }}</div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="soft-panel p-3 h-100">
+                <div class="section-title">Ответственный сотрудник</div>
+                <div>{{ get_responsible_user_label(session.responsible_user) }}</div>
+                <div class="muted-note">Назначается при создании сеанса.</div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="soft-panel p-3 h-100">
+                <div class="section-title">Как это работает</div>
+                <div class="muted-note">Ожидаемые экземпляры, которые не были отсканированы, помечаются как отсутствующие. Экземпляры из другой зоны помечаются как не на месте.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-grid mb-4">
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Ожидается в области</div><div class="stat-value">{{ summary.total_expected }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Найдено</div><div class="stat-value text-success">{{ summary.found }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Выдано</div><div class="stat-value text-warning">{{ summary.rented_out }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Отсутствует</div><div class="stat-value text-danger">{{ summary.missing }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Не на месте</div><div class="stat-value">{{ summary.misplaced }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Неизвестно</div><div class="stat-value text-secondary">{{ summary.unknown }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Просроченные выданные</div><div class="stat-value text-danger">{{ summary.overdue_rented_items }}</div></div></div>
+        <div class="stat-card"><div class="card-body"><div class="stat-label">Записано результатов</div><div class="stat-value">{{ summary.total_recorded }}</div></div></div>
+    </div>
+
+    {% set sections = [
+        ('found', 'Найдено', 'success'),
+        ('rented_out', 'Выдано', 'warning'),
+        ('missing', 'Отсутствует', 'danger'),
+        ('misplaced', 'Не на месте', 'dark'),
+        ('unknown', 'Неизвестно', 'secondary')
+    ] %}
+
+    {% for key, label, color in sections %}
+    <div class="surface-card card mb-4">
+        <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
+            <div>
+                <div class="section-title">{{ label }}</div>
+                <div class="muted-note">{{ grouped_results[key]|length }} записей</div>
+            </div>
+            <span class="badge text-bg-{{ color }}">{{ grouped_results[key]|length }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table surface-table mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>RFID</th>
+                        <th>Название книги</th>
+                        <th>ID экземпляра</th>
+                        <th>Ожидаемая зона</th>
+                        <th>Область сеанса</th>
+                        <th>Статус</th>
+                        <th>Читатель</th>
+                        <th>Ожидаемый возврат</th>
+                        <th>Заметки</th>
+                        <th>Просрочено</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in grouped_results[key] %}
+                    <tr class="{% if key == 'missing' %}table-danger{% elif key == 'misplaced' %}table-warning{% elif result_is_overdue(result) %}table-danger{% endif %}">
+                        <td><code>{{ result.rfid_tag or '-' }}</code></td>
+                        <td>{{ result.book_title or result.expected_title or '-' }}</td>
+                        <td>{{ result.copy_id or '-' }}</td>
+                        <td>{{ result.expected_zone or '-' }}</td>
+                        <td>{{ result.zone or get_session_scope_label(session) }}</td>
+                        <td><span class="badge text-bg-{{ color }}">{{ label }}</span></td>
+                        <td>{{ result.borrower_name or (result.copy.borrower_name if result.copy else '-') or '-' }}</td>
+                        <td>
+                            {% set due = result.expected_return_at or (result.copy.expected_return_at if result.copy else none) %}
+                            {{ due.strftime('%Y-%m-%d %H:%M') if due else '-' }}
+                        </td>
+                        <td>{{ result.notes or '-' }}</td>
+                        <td>
+                            {% if result_is_overdue(result) %}
+                            <span class="badge text-bg-danger">Просрочено</span>
+                            {% else %}
+                            <span class="muted-note">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="10" class="text-center py-4 text-secondary">Для этого сеанса нет результатов со статусом "{{ label }}".</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const completeButton = document.getElementById("completeSessionButton");
+const csrfToken = window.CSRF_TOKEN || document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+if (completeButton) {
+    completeButton.addEventListener("click", async () => {
+        const response = await fetch("{{ url_for('complete_session_route', session_id=session.id) }}", {
+            method: "POST",
+            headers: {
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+                "X-CSRFToken": csrfToken
+            }
+        });
+        const data = await response.json();
+        if (response.ok && data.success) {
+            window.location.reload();
+            return;
+        }
+        alert(data.message || data.error || "Не удалось завершить сеанс.");
+    });
+}
+</script>
+{% endblock %}

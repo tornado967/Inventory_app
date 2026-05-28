@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Управление зонами{% endblock %}
+
+{% block content %}
+<div class="container pb-5">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">Управление зонами хранения</h1>
+            <p class="page-intro mb-0">Создавайте дополнительные зоны хранения, переименовывайте зоны и безопасно удаляйте только те, к которым не привязаны экземпляры и сеансы инвентаризации.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('admin') }}" class="btn btn-outline-secondary">Обзор администрирования</a>
+            <a href="{{ url_for('admin_zone_create') }}" class="btn btn-primary">Создать зону</a>
+        </div>
+    </div>
+
+    <div class="surface-card card">
+        <div class="table-responsive">
+            <table class="table surface-table mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Название зоны</th>
+                        <th>Расположение / описание</th>
+                        <th>Количество экземпляров</th>
+                        <th>Количество сеансов</th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for zone in zones %}
+                    <tr>
+                        <td>{{ zone.id }}</td>
+                        <td>{{ zone.name }}</td>
+                        <td>{{ get_zone_description_value(zone) or '-' }}</td>
+                        <td>{{ zone.copies|length }}</td>
+                        <td>{{ zone.inventory_sessions|length }}</td>
+                        <td class="text-end">
+                            <div class="d-flex flex-wrap justify-content-end gap-2">
+                                <a href="{{ url_for('admin_zone_edit', zone_id=zone.id) }}" class="btn btn-sm btn-outline-primary">Редактировать</a>
+                                <form method="POST" action="{{ url_for('admin_zone_delete', zone_id=zone.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-secondary">Зоны не найдены.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
